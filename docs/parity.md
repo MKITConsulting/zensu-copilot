@@ -199,6 +199,15 @@ Lineage backfill uses explicit detached-continuation metadata only; `parentId`
 inside an event links events, not sessions. Native fork prose does not establish
 an authoritative lineage edge.
 
+The 0.27.0 baseline predates a change in the Claude Code plugin:
+`session-trail` moved into the companion plugin `session-hub@zensu`, where the
+skill is `/session-hub:session-trail`. See
+[zensu-claude-code#606](https://github.com/MKITConsulting/zensu-claude-code/pull/606).
+The move covers the takeover command that Zensu Session Hub types, its handover
+receipt and the usage feed. Session Hub drives Claude Desktop only, so this port
+keeps `/zensu-session-trail` unchanged: the command, its ten verbs and its local
+handover-complete receipt stay in the `zensu` plugin.
+
 `harness/manifest.json` advertises `zensu-copilot`, contract version 1 and kind
 `implement`. The native launcher keeps the work-order lease, watchdog,
 cancellation, process supervision and release contracts, while launching Copilot
