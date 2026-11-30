@@ -272,11 +272,8 @@ function dispatch(event, raw, options = {}) {
     additional(output, 'Zensu: no human implementation approval was recorded for this plan. Rejection, exit-only and automated responses do not approve a durable run. Keep its planning gate pending; use the native plan approval interaction and select an implementation action when the user is ready.');
   }
   if (event === 'agentStop' && context.captureMain) {
-    try {
-      const result = aiWork.run(context, 'checkpoint', [], Math.max(1, Math.min(20000, budget - (Date.now() - start))));
-      if (result.status !== 'not_started') process.stderr.write(`Zensu AI work capture: ${JSON.stringify(result)}. Submission is not acceptance.\n`);
-    }
-    catch { process.stderr.write(aiWork.INCOMPLETE + '\n'); }
+    const message = aiWork.stop(context, Math.max(1, Math.min(20000, budget - (Date.now() - start))));
+    if (message) process.stderr.write(`${message}\n`);
   }
   if (event === 'sessionStart') {
     additional(output, aiWork.primer(context));

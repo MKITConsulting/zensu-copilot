@@ -17,7 +17,7 @@ function main(args, env = process.env) {
     if (env.ZENSU_CAPTURE_MAIN !== '1' || env.ZENSU_CAPTURE_NATIVE_SESSION_ID !== bound.sessionId) throw new Error('AI work capture requires the native main session');
     bound.captureMain = true;
     try { process.stdout.write(JSON.stringify(capture.run(bound, rest[0], rest.slice(1))) + '\n'); }
-    catch { throw new Error(capture.INCOMPLETE); }
+    catch (e) { throw new Error(capture.failureMessage(bound, e)); }
     return 0;
   }
   const childEnv = context.nativeEnv(bound, env);

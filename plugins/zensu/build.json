@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "host": "copilot",
-  "version": "0.8.6",
+  "version": "0.8.7",
   "skills": [
     "zensu-adopt-session",
     "zensu-autopilot",
@@ -86,7 +86,7 @@
     {
       "source": "docs/ai-work-capture.md",
       "target": "docs/ai-work-capture.md",
-      "sha256": "b2553322f7006a0e848c3546ed042776c45c266e1447b905900cc9c57d347944"
+      "sha256": "d332e9bbdd0b2fb9042a635106d9f6f84bbeac273aa8f8765c8de6802b9a479e"
     },
     {
       "source": "src/plugin/docs/architecture.md",
@@ -116,7 +116,7 @@
     {
       "source": "docs/copilot-runtime.md",
       "target": "docs/copilot-runtime.md",
-      "sha256": "b57d87897dc97968d1cb06fd046db7712324f209cf262141325ac436b1784951"
+      "sha256": "8e6fd0f6bd5faae23c25cb29fbe1f5d30325e54bf00c8655ceee395ae6154710"
     },
     {
       "source": "src/plugin/docs/documentation-guide.md",
@@ -211,7 +211,7 @@
     {
       "source": "src/plugin/hooks/lib/ai-work-capture-v1.js",
       "target": "hooks/lib/ai-work-capture-v1.js",
-      "sha256": "5d660af8f938b270282a72db46d9728643b76c22b0c92a7466a5e35ff29a3440"
+      "sha256": "021d39fd0fefead11f3f7e5468596a04f7a134e2117bf4c038b33f31ed4490d5"
     },
     {
       "source": "src/plugin/hooks/lib/ai-work-goal-scope-v1.js",
@@ -219,9 +219,14 @@
       "sha256": "60e87c30b212a0e8e99d1ab671afd010c438788d63dba02c257514ac47322e46"
     },
     {
+      "source": "src/plugin/hooks/lib/ai-work-outcome-v1.js",
+      "target": "hooks/lib/ai-work-outcome-v1.js",
+      "sha256": "f6e07a20def24ec85510a923440eb5fedf695e181a8dd742b521f965e69ee3e1"
+    },
+    {
       "source": "src/plugin/hooks/lib/ai-work-preflight-v1.js",
       "target": "hooks/lib/ai-work-preflight-v1.js",
-      "sha256": "caebf4b400dd2b173e3961d4153bf369a69152c3634af20205750a8311619ac7"
+      "sha256": "6dc19327098421a98e193f469a052a9355337ce2e807b443f832619f07d94faf"
     },
     {
       "source": "src/plugin/hooks/lib/ai-work-recovery-v1.js",
@@ -646,7 +651,7 @@
     {
       "source": "src/ai-work.js",
       "target": "hooks/native/ai-work.js",
-      "sha256": "ae8b1045f0292bec5d3597669fd1edbd7a800e762e0c53828bddde622cd66aea"
+      "sha256": "c4b0ba13380eafe099a5ae6d4b50e89a73ae6df09f94b33b339206137cd3a88e"
     },
     {
       "source": "src/approval.js",
@@ -661,12 +666,12 @@
     {
       "source": "src/dispatcher.js",
       "target": "hooks/native/dispatcher.js",
-      "sha256": "9884b13bb6a46b1548f7668dd4a439b119222e47157ace297134f52ac81357b8"
+      "sha256": "175bf527534d032df51aa3325e23529a67caa3f29e638fa293cc6264f9f22936"
     },
     {
       "source": "src/helper.js",
       "target": "hooks/native/helper.js",
-      "sha256": "6421fe08a00c0dbde5acd19a94a3d22489c55075b9c285aee60e1f5ef5a012f1"
+      "sha256": "4ca4fa235a659e134cd6f0b9979b0e851f109e47ed02fe7bdc3b137a2c3426f8"
     },
     {
       "source": "src/protocol.js",
@@ -851,12 +856,12 @@
     {
       "source": "src/plugin/plugin.json",
       "target": "plugin.json",
-      "sha256": "63ea2c3913ce3043b02d3365e876c4c22b67243ceda1e9d11ba02f4a02f40691"
+      "sha256": "28d177526754117c205e20e7cc5a674ce7c234dbd32d64ec9392a17558bd5858"
     },
     {
       "source": "README.md",
       "target": "README.md",
-      "sha256": "6a0ac096804e8f75204e21b29ada8bc2d761d102f03373f2f342b7829ac42ae0"
+      "sha256": "c3d228eaa28d6f7be48168ae484c7722c1049e93368d8197c86cede2a08e3b59"
     },
     {
       "source": "src/plugin/scripts/fixture-manifest.js",
