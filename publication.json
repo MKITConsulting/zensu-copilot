@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "0.8.6",
-  "releaseTag": "v0.8.6",
-  "sourceCommit": "7c95dcf2fc3e6a9b8a42b1de3e4aab00c60d0b61",
-  "packageCommit": "c4ecf5bf07b07d6cae76bc12ad6f951292da500a",
+  "version": "0.8.7",
+  "releaseTag": "v0.8.7",
+  "sourceCommit": "227d6355d00a8d79eb9e9f80ac924fb37edbead8",
+  "packageCommit": "ff3f7e74e4f75813c447e23c295edc2a95dc0b06",
   "checksums": {
-    "zensu-copilot-0.8.6.tar.gz": "c7971a95bc3e0f650fc687efa63b1c17da22badfa1236a7debfb46554893e254",
-    "build.json": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5"
+    "zensu-copilot-0.8.7.tar.gz": "a48c11fd0821ff0490dcba6c5c527f663b270d2b914a17ece83756b478aa22c7",
+    "build.json": "03b172319acc7877829f309b1326683f1e8756e8a81f8a3829dc45f35ff435aa"
   }
 }
