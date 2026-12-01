@@ -142,8 +142,8 @@ is not judged. The slot sandbox of the worker, not this gate, is the boundary.
 
 The worker starts the session through `harness/launcher.js` (`docs/work-order-mode.md`). The
 launcher renews the lease when no renewal succeeded for a third of the lease time, terminates the
-session once the lease is lost, and releases the session's nonterminal Autopilot run after the
-session exited.
+session once the lease is lost, stops a session that no Zensu hook confirmed by its first turn,
+and releases the session's nonterminal Autopilot run after the session exited.
 
 ## Errors the helpers handle
 

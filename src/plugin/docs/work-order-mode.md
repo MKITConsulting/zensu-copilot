@@ -109,17 +109,31 @@ prepared, with the session token in `ZENSU_SESSION_TOKEN`:
 ```text
 harness/launcher.js --order <order-id> --session-id <client-session-id> [--project <dir>]
   [--copilot <executable>] [--mcp-config <file>]
-  [--plugin-dir <dir>] [--log <file>] [-- <further copilot arguments>]
+  [--plugin-dir <dir>] [--log <file>] [--trust-project] [-- <further copilot arguments>]
 ```
 
 The launcher runs Copilot with the fixed `--session-id`, `--output-format json`,
-`--no-auto-update`, `--no-ask-user`, `--no-remote`, `--no-remote-export`,
+`--no-auto-update`, `--no-ask-user`, `--no-remote-export`,
 `--disable-builtin-mcps`, the selected `--plugin-dir` and `/zensu-work <order-id>`.
 Optional MCP configuration uses `--additional-mcp-config @<file>`. It preserves
 explicit caller permissions and adds no blanket tool grant. The process group is
 owned by the launcher, with bounded cancellation and lease-loss termination.
 A result must match the claim's session ID and explicitly succeed; an incomplete
 stream or a successful background launch is not completion.
+
+The session needs the plugin's hooks, and Copilot CLI runs no plugin hook in a
+prompt-mode session whose folder is not trusted. Trust the checkout's folder in
+Copilot beforehand, or pass `--trust-project`, which sets
+`GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS=true` for that one run. That is Copilot's
+prompt-mode opt-in for repository hooks; `--trust-folder` cannot serve, because
+Copilot refuses it next to the fixed `--session-id`. The opt-in also runs the
+repository's own Copilot hooks, so pass it only for a repository you trust.
+`--trust-folder` and `--sync-session` after `--` are refused. The native dispatcher confirms the main session with a
+receipt in the launcher's private `ZENSU_LAUNCHER_RECEIPT_DIR`. A session that no
+receipt from the selected plugin confirms by its first turn is stopped there and
+reported as `harness_unavailable`, and stderr names the remedy. The launcher keeps the session selectors, such
+as `COPILOT_PLUGIN_ROOT` and `COPILOT_SESSION_ID`, out of Copilot's environment:
+the hook binds them per command.
 
 It prints one JSON line per event on stdout and nothing else:
 
@@ -131,7 +145,8 @@ It prints one JSON line per event on stdout and nothing else:
 
 `reason` appears with `failure` only: `lease_lost`, `harness_error` for a session whose result
 was an error, `harness_failed` for a non-zero exit, `harness_unavailable` when `copilot` could not
-start. The launcher exits 0 on success, 1 on failure and 143 when it was cancelled; a usage error
+start or ran without the plugin's hooks, `session_mismatch` when the stream named another
+session, and `incomplete_stream` when it ended without a result. The launcher exits 0 on success, 1 on failure and 143 when it was cancelled; a usage error
 or a missing session token exits 2 and prints nothing on stdout.
 
 `SIGTERM`, `SIGINT` and `SIGHUP` cancel the session: the launcher sends `SIGTERM` to its process
@@ -157,3 +172,6 @@ raw output to a file there; nothing else keeps it.
 - Work-order mode is unverified on native Windows: the launcher's process-group handling is POSIX
   only, and the work-order suites skip on that host.
 - The launcher prints no `usage` line and enforces no cost cap. Both belong to the worker slice.
+- `--trust-project` depends on Copilot's `GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS` opt-in. A Copilot
+  release without it loads no hook for such a run, and the launcher stops the session at its first
+  turn as `harness_unavailable`.

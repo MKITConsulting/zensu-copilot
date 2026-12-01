@@ -113,6 +113,16 @@ function unbindShell(command) {
   // byte (including ordinary exports) for policy checks and fresh trusted binding.
   return original;
 }
+function writeLauncherReceipt(context, env) {
+  const target = env.ZENSU_LAUNCHER_RECEIPT_DIR;
+  if (typeof target !== 'string' || !path.isAbsolute(target)) return false;
+  const stat = fs.lstatSync(target);
+  if (!stat.isDirectory()) return false;
+  if (process.platform !== 'win32' && ((stat.mode & 0o077) !== 0 || stat.uid !== process.getuid())) return false;
+  const file = path.join(target, `${key(context.sessionId)}.json`);
+  if (!fs.existsSync(file)) writePrivate(file, { schemaVersion: 1, sessionId: context.sessionId, pluginRoot: context.pluginRoot });
+  return true;
+}
 function observe(context, event, extra = {}) {
   const now = new Date().toISOString();
   const previous = readPrivate(context.registryFile);
@@ -140,4 +150,4 @@ function observe(context, event, extra = {}) {
   }
   return record;
 }
-module.exports = { identity, key, quote, directory, readPrivate, writePrivate, writePrivateText, resolveContext, nativeEnv, shellBinding, unbindShell, observe, SHELL_BINDING_NOTICE, NATIVE_READ_NOTICE };
+module.exports = { identity, key, quote, directory, readPrivate, writePrivate, writePrivateText, resolveContext, nativeEnv, shellBinding, unbindShell, observe, writeLauncherReceipt, SHELL_BINDING_NOTICE, NATIVE_READ_NOTICE };

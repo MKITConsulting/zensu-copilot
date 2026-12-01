@@ -74,12 +74,22 @@ function fixture(t) {
     }
     const sid = args[args.indexOf('--session-id')+1];
     const line = m => process.stdout.write(JSON.stringify(m)+'\\n');
+    const receipts = process.env.ZENSU_LAUNCHER_RECEIPT_DIR, hooks = process.env.FAKE_HOOKS || 'on';
     fs.writeFileSync(process.env.FAKE_ARGV, JSON.stringify(args));
     fs.writeFileSync(process.env.FAKE_ENV, JSON.stringify({host:process.env.ZENSU_RUNTIME_HOST,
       native:process.env.COPILOT_SESSION_ID, bound:process.env.ZENSU_BOUND_SESSION_ID, foreign:process.env.CLAUDE_CODE_SESSION_ID,
-      root:process.env.COPILOT_PLUGIN_ROOT, project:process.env.COPILOT_PROJECT_DIR,
-      data:process.env.COPILOT_PLUGIN_DATA, nativeData:process.env.COPILOT_PLUGIN_DATA}));
+      root:process.env.COPILOT_PLUGIN_ROOT, project:process.env.COPILOT_PROJECT_DIR, data:process.env.COPILOT_PLUGIN_DATA,
+      pluginRoot:process.env.PLUGIN_ROOT, pluginData:process.env.PLUGIN_DATA,
+      promptModeHooks:process.env.GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS,
+      receipts, receiptsMode: receipts ? fs.statSync(receipts).mode & 0o777 : null}));
     fs.writeFileSync(process.env.FAKE_PID, String(process.pid));
+    if (receipts && hooks !== 'off') {
+      const root = args.includes('--plugin-dir') ? args[args.indexOf('--plugin-dir')+1] : process.env.FAKE_PLUGIN_ROOT;
+      const name = require('node:crypto').createHash('sha256').update(sid).digest('hex');
+      fs.writeFileSync(require('node:path').join(receipts, name + '.json'), JSON.stringify({schemaVersion:1,
+        sessionId: hooks === 'foreign-session' ? '00000000-0000-0000-0000-000000000000' : sid,
+        pluginRoot: hooks === 'foreign-root' ? process.env.FAKE_FOREIGN_ROOT : root}));
+    }
     if (mode==='empty') process.exit(0);
     if (!['no-init','no-init-error','no-init-mismatch'].includes(mode)) line({type:'session.start',data:{sessionId:mode==='mismatch'?'00000000-0000-0000-0000-000000000000':sid}});
     else line({type:'session.info',data:{infoType:'model',message:'fixture'}});
@@ -96,13 +106,18 @@ function fixture(t) {
       setInterval(()=>{},1000);
     } else if (mode==='linger') setTimeout(done,250);
     else if (mode==='missing-result') process.exit(0);
+    else if (mode==='turns') {
+      line({type:'user.message',data:{content:'/zensu-work'}});
+      setTimeout(() => {fs.writeFileSync(process.env.FAKE_TOOL,'ran'); line({type:'tool.execution_start',data:{toolName:'bash'}}); done();}, 1500);
+    }
     else done();
   `, { mode: 0o755 });
   const env = { ...process.env, COPILOT_HOME:path.join(dir,'copilot-home'), ZENSU_SESSION_TOKEN: TOKEN, ZENSU_LAUNCHER_TICK_MS: '50',
     ZENSU_LAUNCHER_STOP_GRACE_MS: '100', FAKE_ARGV: path.join(dir, 'argv.json'),
     FAKE_ENV: path.join(dir, 'env.json'), FAKE_PID: path.join(dir, 'pid'),
     FAKE_GRANDCHILD: path.join(dir, 'grandchild'), FAKE_CALLS: path.join(dir, 'calls.jsonl'),
-    FAKE_RELEASE: path.join(dir, 'release.txt') };
+    FAKE_RELEASE: path.join(dir, 'release.txt'), FAKE_TOOL: path.join(dir, 'tool-ran') };
+  delete env.GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS;
   const args = [path.join(plugin, 'harness/launcher.js'), ...required, '--project', path.join(dir, 'project'), '--copilot', fake];
   return { dir, plugin, env, args, run(mode = 'success', extra = [], overrides = {}) {
     return spawnSync(process.execPath, [...args, ...extra], { env: { ...env, FAKE_MODE: mode, ...overrides }, encoding: 'utf8', timeout: 15000 });
@@ -115,9 +130,13 @@ function records(output) {
 
 test('arguments preserve claim identity and reject host/session overrides', () => {
   assert.equal(launcher.parseLauncherArgs(required).options.order, ORDER);
-  for (const extra of [['--session-id', SESSION], ['--output-format=text'], ['--trust-folder'], ['--prompt=other'], ['-pother'], ['--worktree=x'], ['--config-dir=/other'], ['--add-dir=/other']]) {
+  for (const extra of [['--session-id', SESSION], ['--output-format=text'], ['--trust-folder'], ['--prompt=other'], ['-pother'], ['--worktree=x'], ['--config-dir=/other'], ['--add-dir=/other'], ['--sync-session'], ['--sync-session=on']]) {
     assert.match(launcher.parseLauncherArgs([...required, '--', ...extra]).error, /controlled/);
   }
+  assert.equal(launcher.parseLauncherArgs([...required, '--trust-project']).options['trust-project'], true);
+  assert.equal(launcher.parseLauncherArgs(required).options['trust-project'], undefined);
+  assert.match(launcher.parseLauncherArgs([...required, '--trust-project', '--trust-project']).error, /repeated/);
+  assert.match(launcher.parseLauncherArgs([...required, '--trust-project=yes']).error, /unknown/);
   assert.match(launcher.parseLauncherArgs([...required, '--permission-mode', 'acceptEdits']).error, /unknown/);
   assert.match(launcher.parseLauncherArgs(['--order', ORDER]).error, /session-id/);
   assert.match(launcher.parseLauncherArgs([...required, '--order', ORDER]).error, /repeated/);
@@ -130,7 +149,24 @@ test('Copilot arguments use JSONL, a local plugin, native skill, and no implicit
   assert.equal(args[args.indexOf('--session-id') + 1], SESSION);
   assert.equal(args[args.indexOf('--additional-mcp-config') + 1], '@/tmp/mcp.json');
   assert.deepEqual(args.slice(-2), ['-p', `/zensu-work ${ORDER}`]);
-  for (const flag of ['--allow-all', '--allow-all-tools', '--yolo', '--trust-folder', '--verbose', '--strict-mcp-config']) assert.ok(!args.includes(flag));
+  for (const flag of ['--allow-all', '--allow-all-tools', '--yolo', '--trust-folder', '--verbose', '--strict-mcp-config', '--no-remote']) assert.ok(!args.includes(flag));
+  assert.ok(args.includes('--no-remote-export'));
+  const trusted = launcher.copilotArguments(launcher.parseLauncherArgs([...required, '--trust-project']).options);
+  assert.deepEqual(trusted, launcher.copilotArguments(launcher.parseLauncherArgs(required).options));
+});
+
+test('--trust-project opts only that run into Copilot prompt-mode hooks', (t) => {
+  const f = fixture(t);
+  const plain = f.run('success');
+  assert.equal(plain.status, 0, plain.stderr);
+  const plainArgv = JSON.parse(fs.readFileSync(f.env.FAKE_ARGV));
+  assert.equal(JSON.parse(fs.readFileSync(f.env.FAKE_ENV)).promptModeHooks, undefined);
+  const trusted = f.run('success', ['--trust-project']);
+  assert.equal(trusted.status, 0, trusted.stderr);
+  assert.equal(JSON.parse(fs.readFileSync(f.env.FAKE_ENV)).promptModeHooks, 'true');
+  const trustedArgv = JSON.parse(fs.readFileSync(f.env.FAKE_ARGV));
+  assert.deepEqual(trustedArgv, plainArgv);
+  assert.ok(!trustedArgv.includes('--trust-folder'));
 });
 
 test('translator ignores arbitrary text and child events; terminal result must explicitly succeed', () => {
@@ -142,18 +178,45 @@ test('translator ignores arbitrary text and child events; terminal result must e
   assert.deepEqual(launcher.translate({type:'session.error',data:{statusCode:429}}), {kind:'error',rateLimited:true,resetAt:null});
 });
 
-test('success emits only the two work-order protocol events and binds child environment', (t) => {
-  const f = fixture(t), r = f.run('success',[],{CLAUDE_PLUGIN_DATA:'/other/host/data',COPILOT_PLUGIN_DATA:'',PLUGIN_DATA:''});
+test('success emits only the two work-order protocol events and keeps session selectors out of Copilot', (t) => {
+  const f = fixture(t), other = '11111111-1111-4111-8111-111111111111';
+  const r = f.run('success',[],{CLAUDE_PLUGIN_DATA:'/other/host/data',COPILOT_PLUGIN_DATA:'/fixture/copilot-data',PLUGIN_DATA:'/fixture/data',
+    COPILOT_PLUGIN_ROOT:'/fixture/root',PLUGIN_ROOT:'/fixture/root',COPILOT_SESSION_ID:other,ZENSU_BOUND_SESSION_ID:other,
+    COPILOT_PROJECT_DIR:'/fixture/project',ZENSU_RUNTIME_HOST:'other'});
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(records(r.stdout), [{event:'session_started',client_session_id:SESSION}, {event:'exited',status:'success',exit_code:0}]);
   const env = JSON.parse(fs.readFileSync(f.env.FAKE_ENV));
-  const data=path.join(f.dir,'copilot-home','zensu','plugin-data');
-  assert.deepEqual(env, {host:'copilot',native:SESSION,bound:SESSION,root:f.plugin,project:path.join(f.dir,'project'),data,nativeData:data});
+  assert.deepEqual(Object.keys(env).sort(), ['receipts','receiptsMode']);
+  assert.equal(env.receiptsMode, 0o700);
+  assert.match(path.basename(env.receipts), /^zensu-launcher-/);
+  assert.equal(fs.existsSync(env.receipts), false);
   assert.ok(!r.stdout.includes(TOKEN) && !r.stdout.includes('PRIVATE_TRANSCRIPT'));
-  assert.equal(f.run('success',[],{COPILOT_PLUGIN_DATA:'/fixture/copilot-data'}).status,0);
-  const dataEnv=JSON.parse(fs.readFileSync(f.env.FAKE_ENV));
-  assert.equal(dataEnv.data,'/fixture/copilot-data');
-  assert.equal(dataEnv.nativeData,'/fixture/copilot-data');
+});
+
+test('a session without Zensu hooks is stopped at its first turn and names the trust remedy', (t) => {
+  const f = fixture(t), r = f.run('turns', [], {FAKE_HOOKS:'off'});
+  assert.equal(r.status, 1, r.stderr);
+  assert.deepEqual(records(r.stdout).map((line) => line.event), ['session_started','exited']);
+  assert.equal(records(r.stdout).at(-1).status, 'failure');
+  assert.equal(records(r.stdout).at(-1).reason, 'harness_unavailable');
+  assert.match(r.stderr, /no Zensu hook confirmed this session/);
+  assert.match(r.stderr, /--trust-project/);
+  assert.equal(fs.existsSync(f.env.FAKE_TOOL), false);
+  const pid = Number(fs.readFileSync(f.env.FAKE_PID, 'utf8'));
+  assert.throws(() => process.kill(pid, 0), {code:'ESRCH'});
+  const confirmed = f.run('turns');
+  assert.equal(confirmed.status, 0, confirmed.stderr);
+  assert.equal(fs.existsSync(f.env.FAKE_TOOL), true);
+  assert.equal(confirmed.stderr, '');
+});
+
+test('a receipt from another session or plugin root does not confirm the hooks', (t) => {
+  const f = fixture(t);
+  for (const hooks of ['foreign-session', 'foreign-root', 'off']) {
+    const r = f.run('success', [], {FAKE_HOOKS:hooks, FAKE_FOREIGN_ROOT:f.dir});
+    assert.equal(r.status, 1, hooks);
+    assert.equal(records(r.stdout).at(-1).reason, 'harness_unavailable', hooks);
+  }
 });
 
 function installedFixture(f, marketplace = '') {
@@ -161,16 +224,18 @@ function installedFixture(f, marketplace = '') {
   fs.mkdirSync(path.dirname(root), {recursive:true});
   fs.cpSync(f.plugin, root, {recursive:true});
   const entry = {name:'zensu', marketplace, version:'0.2.0', enabled:true, source:'installed'};
-  return {root, entry, env:{FAKE_INVENTORY:JSON.stringify([entry])}};
+  return {root, entry, env:{FAKE_INVENTORY:JSON.stringify([entry]), FAKE_PLUGIN_ROOT:root}};
 }
 
-test('matching installed package is loaded once with its installed runtime root', (t) => {
+test('matching installed package is loaded once and must confirm its hooks from the installed root', (t) => {
   for (const marketplace of ['', 'team']) {
     const f = fixture(t), installed = installedFixture(f, marketplace);
     const result = f.run('success', [], installed.env);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(JSON.parse(fs.readFileSync(f.env.FAKE_ARGV)).includes('--plugin-dir'), false);
-    assert.equal(JSON.parse(fs.readFileSync(f.env.FAKE_ENV)).root, installed.root);
+    const source = f.run('success', [], {...installed.env, FAKE_HOOKS:'foreign-root', FAKE_FOREIGN_ROOT:f.plugin});
+    assert.equal(source.status, 1);
+    assert.equal(records(source.stdout).at(-1).reason, 'harness_unavailable');
   }
 });
 

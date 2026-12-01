@@ -212,7 +212,9 @@ handover-complete receipt stay in the `zensu` plugin.
 `implement`. The native launcher keeps the work-order lease, watchdog,
 cancellation, process supervision and release contracts, while launching Copilot
 with a fixed session ID and consuming its JSON event/result stream. It does not
-grant unrestricted permissions. A live backend work-order round trip must be
+grant unrestricted permissions. It opts a run into Copilot's prompt-mode hooks only
+when the caller passes `--trust-project`, and it stops a session that no Zensu hook confirmed,
+because Copilot CLI 1.0.116 runs no plugin hook in an untrusted prompt-mode folder. A live backend work-order round trip must be
 tested separately from launcher fixtures.
 
 ## Explicit host differences

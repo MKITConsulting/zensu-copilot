@@ -67,9 +67,13 @@ skill needs a work order id.
 ## Step 0 — Helpers
 
 ```bash
+[ -n "${COPILOT_PLUGIN_ROOT}" ] || { echo 'FATAL: Zensu hooks did not run for this command, so no Zensu gate is active in this session. Copilot CLI skips plugin hooks in a prompt-mode (-p) session whose folder is not trusted, and running the same command again does not change that: trust the project folder in Copilot, or start the order through harness/launcher.js with --trust-project when you trust this repository.'; exit 1; }
 WO="${COPILOT_PLUGIN_ROOT}/hooks/lib/zensu-work-order.sh"
 LOG="${COPILOT_PLUGIN_ROOT}/hooks/lib/zensu-log.sh"
 ```
+
+When this prints `FATAL`, end the session: no helper can run without the hooks, so nothing goes
+to Zensu, and the lease expires on its own.
 
 Run every helper exactly as rendered, with its leading plugin-data assignment:
 `COPILOT_PLUGIN_DATA="${COPILOT_PLUGIN_DATA}" bash "$WO" --<verb> …`.

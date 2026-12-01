@@ -12,13 +12,19 @@ const { spawn, spawnSync } = require('node:child_process');
 const PLUGIN_ROOT = path.resolve(__dirname, '..');
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALUE_OPTIONS = new Set(['order', 'session-id', 'project', 'copilot', 'mcp-config', 'plugin-dir', 'log']);
+const FLAG_OPTIONS = new Set(['trust-project']);
 // These are owned by this transport: an override could detach a claim from its session.
 const OWNED_FLAGS = new Set(['-p', '--prompt', '-i', '--interactive', '--session-id', '-r', '--resume',
   '--continue', '--connect', '--output-format', '--trust-folder', '-C', '-w', '--worktree', '--plugin-dir',
-  '--acp', '--server', '--stdio', '--share-gist', '--remote', '--remote-export', '--config-dir', '--add-dir', '--']);
+  '--acp', '--server', '--stdio', '--share-gist', '--remote', '--remote-export', '--sync-session', '--config-dir', '--add-dir', '--']);
+const SESSION_SELECTORS = ['COPILOT_SESSION_ID', 'COPILOT_PLUGIN_ROOT', 'COPILOT_PROJECT_DIR', 'COPILOT_PLUGIN_DATA',
+  'PLUGIN_ROOT', 'PLUGIN_DATA', 'ZENSU_RUNTIME_HOST', 'ZENSU_BOUND_SESSION_ID'];
 const EXIT_CODES = Object.freeze({ success: 0, failure: 1, cancelled: 143 });
 const USAGE = 'usage: launcher.js --order <order-id> --session-id <client-session-id> [--project <dir>] '
-  + '[--copilot <executable>] [--mcp-config <file>] [--plugin-dir <dir>] [--log <file>] [-- <copilot arguments>]';
+  + '[--copilot <executable>] [--mcp-config <file>] [--plugin-dir <dir>] [--log <file>] [--trust-project] [-- <copilot arguments>]';
+const HOOKS_INACTIVE = 'zensu launcher: no Zensu hook confirmed this session, so the launcher stopped it at its first turn. '
+  + 'Copilot CLI runs no plugin hook in a prompt-mode session whose folder is not trusted: trust the project folder in Copilot, '
+  + 'or pass --trust-project when you trust this repository, which also runs the repository\'s own Copilot hooks.';
 
 function boundedNumber(env, name, fallback, min, max) {
   const value = Number(env[name]);
@@ -34,6 +40,11 @@ function parseLauncherArgs(argv) {
       break;
     }
     const match = /^--([a-z-]+)$/.exec(arg);
+    if (match && FLAG_OPTIONS.has(match[1])) {
+      if (options[match[1]] !== undefined) return { error: `repeated argument: ${arg}` };
+      options[match[1]] = true;
+      continue;
+    }
     if (!match || !VALUE_OPTIONS.has(match[1]) || index + 1 >= argv.length) {
       return { error: `unknown or incomplete argument: ${arg}` };
     }
@@ -53,7 +64,7 @@ function parseLauncherArgs(argv) {
 
 function copilotArguments(options, selection = { root: path.resolve(options['plugin-dir'] || PLUGIN_ROOT), external: true }) {
   const args = ['--session-id', options['session-id'], '--output-format', 'json', '--no-auto-update',
-    '--no-ask-user', '--no-remote', '--no-remote-export', '--disable-builtin-mcps'];
+    '--no-ask-user', '--no-remote-export', '--disable-builtin-mcps'];
   if (selection.external) args.push('--plugin-dir', selection.root);
   if (options['mcp-config']) args.push('--additional-mcp-config', `@${path.resolve(options['mcp-config'])}`);
   // Permissions are supplied explicitly by the caller; the launcher never grants broad permissions.
@@ -153,6 +164,9 @@ function translate(message) {
   if (message.type === 'session.error' || message.type === 'error') {
     return { kind: 'error', rateLimited: data.errorType === 'rate_limit' || data.statusCode === 429, resetAt: null };
   }
+  if (['user.message', 'assistant.turn_start', 'tool.execution_start'].includes(message.type)) {
+    return { kind: 'turn' };
+  }
   // The CLI adds this record to its SDK event stream after saving/exporting the session.
   if (message.type === 'result') {
     return { kind: 'result', sessionId: message.sessionId,
@@ -205,6 +219,24 @@ function childEnvironment(env, options, projectRoot, selection) {
   return { ...child, COPILOT_SESSION_ID: options['session-id'], COPILOT_PLUGIN_ROOT: root,
     COPILOT_PROJECT_DIR: projectRoot, COPILOT_PLUGIN_DATA: data, PLUGIN_ROOT: root,
     ZENSU_RUNTIME_HOST: 'copilot', ZENSU_BOUND_SESSION_ID: options['session-id'], COPILOT_HOME: home };
+}
+
+function copilotEnvironment(runtimeEnv, receipts, options) {
+  const child = { ...runtimeEnv, ZENSU_LAUNCHER_RECEIPT_DIR: receipts };
+  for (const name of SESSION_SELECTORS) delete child[name];
+  if (options['trust-project'] === true) child.GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS = 'true';
+  return child;
+}
+
+function hooksConfirmed(receipts, sessionId, root) {
+  try {
+    const file = path.join(receipts, `${crypto.createHash('sha256').update(sessionId).digest('hex')}.json`);
+    const receipt = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return receipt.sessionId === sessionId && typeof receipt.pluginRoot === 'string'
+      && fs.realpathSync.native(receipt.pluginRoot) === fs.realpathSync.native(root);
+  } catch (_) {
+    return false;
+  }
 }
 
 async function launch(argv, env = process.env) {
@@ -261,11 +293,22 @@ async function launch(argv, env = process.env) {
     try { fs.writeSync(logFd, `${redacted}\n`); } catch (_) { /* Logging must not leak into the protocol. */ }
   };
   const childEnv = childEnvironment(env, options, projectRoot, selection);
+  let receipts;
+  try { receipts = fs.mkdtempSync(path.join(os.tmpdir(), 'zensu-launcher-')); } catch (_) {
+    if (logFd !== null) fs.closeSync(logFd);
+    process.stderr.write('zensu launcher: a private receipt directory cannot be created\n');
+    return 2;
+  }
   const sessionKey = runtime.sessionKeyOf(options['session-id']);
   const tickMs = boundedNumber(env, 'ZENSU_LAUNCHER_TICK_MS', 5000, 50, 60000);
   const graceMs = boundedNumber(env, 'ZENSU_LAUNCHER_STOP_GRACE_MS', 10000, 0, 60000);
   const state = { started: false, cancelled: false, leaseLost: false, result: null, error: false,
-    identityMismatch: false, stopping: null, pid: null };
+    identityMismatch: false, hooksChecked: false, hooksInactive: false, stopping: null, pid: null };
+  const checkHooks = () => {
+    if (state.hooksChecked) return;
+    state.hooksChecked = true;
+    state.hooksInactive = !hooksConfirmed(receipts, options['session-id'], selection.root);
+  };
   const stop = () => {
     if (state.stopping) return state.stopping;
     if (state.pid === null) return Promise.resolve();
@@ -283,7 +326,7 @@ async function launch(argv, env = process.env) {
   const signals = ['SIGTERM', 'SIGINT', 'SIGHUP'];
   for (const signal of signals) process.on(signal, cancel);
   const child = spawn(options.copilot || 'copilot', copilotArguments(options, selection), {
-    cwd: projectRoot, env: childEnv, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: projectRoot, env: copilotEnvironment(childEnv, receipts, options), detached: true, stdio: ['ignore', 'pipe', 'pipe'],
   });
   const closed = new Promise((resolve) => child.once('close', resolve));
   const exited = new Promise((resolve) => child.once('exit', (code, signal) => resolve({ code, signal })));
@@ -294,6 +337,7 @@ async function launch(argv, env = process.env) {
   const cleanup = () => {
     for (const signal of signals) process.removeListener(signal, cancel);
     if (logFd !== null) { fs.closeSync(logFd); logFd = null; }
+    fs.rmSync(receipts, { recursive: true, force: true });
   };
   if (!spawned) {
     cleanup();
@@ -329,6 +373,9 @@ async function launch(argv, env = process.env) {
     } else if (translated.kind === 'result') {
       state.error ||= translated.isError;
       state.result = translated;
+    } else if (translated.kind === 'turn' && !state.hooksChecked) {
+      checkHooks();
+      if (state.hooksInactive) void stop();
     }
   });
   const timer = setInterval(() => {
@@ -354,13 +401,17 @@ async function launch(argv, env = process.env) {
   errors.close();
   child.stdout.destroy();
   child.stderr.destroy();
+  if (state.started) checkHooks();
   cleanup();
   try { releaseRuns(runtime, childEnv, projectRoot, sessionKey, options.order); } catch (_) { state.error = true; }
   let status = 'failure';
   let reason = null;
   if (state.cancelled) status = 'cancelled';
   else if (state.identityMismatch) reason = 'session_mismatch';
-  else if (state.leaseLost) reason = 'lease_lost';
+  else if (state.hooksInactive) {
+    reason = 'harness_unavailable';
+    process.stderr.write(`${HOOKS_INACTIVE}\n`);
+  } else if (state.leaseLost) reason = 'lease_lost';
   else if (state.error) reason = 'harness_error';
   else if (exit.code !== 0) reason = 'harness_failed';
   else if (!state.started || !state.result) reason = 'incomplete_stream';
