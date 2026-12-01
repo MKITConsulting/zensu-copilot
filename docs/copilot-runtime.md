@@ -187,6 +187,23 @@ drain and release. A terminal success must name the claim's session ID; a missin
 result, lease loss, blocked outcome or failure cannot report success. Optional
 logs are private and redact known credential values.
 
+The launcher no longer passes `--no-remote`: Copilot CLI 1.0.103 retired that
+flag, and 1.0.116 refuses to start with it, so every launch failed. It keeps the
+session selectors (`COPILOT_PLUGIN_ROOT`, `COPILOT_SESSION_ID`,
+`ZENSU_BOUND_SESSION_ID` and the other bound names) out of Copilot's environment;
+the native hook binds them per command. Inherited values would have reached the
+agent's shell and made a session without hooks look bound. Copilot CLI 1.0.116
+runs no plugin hook in a prompt-mode session whose folder is not trusted, so the
+dispatcher confirms every main session with a receipt in the launcher's private
+`ZENSU_LAUNCHER_RECEIPT_DIR`. A session that no receipt from the selected plugin
+root confirms by its first turn is stopped and reported as `harness_unavailable`.
+`--trust-project` passes `--trust-folder` for that one run. Trust also loads the
+repository's own hooks, MCP servers and skills, so callers pass it only for a
+repository they trust; `--trust-folder` and `--sync-session` stay owned by the
+launcher. A native capture in the checkout's
+`validation/copilot-launcher-hooks-2026-12-01/` records both host behaviors and
+the fixed launcher on Copilot CLI 1.0.116.
+
 The existing Zensu service still calls its product-document endpoints
 `doc claude-md`, `doc claude-md-context` and `generate_claude_md`. These are remote
 product API names, not a coding-host bridge. Their context is used to author

@@ -113,6 +113,9 @@ function dispatch(event, raw, options = {}) {
   context.captureMain = !payload.isChild && aiWork.mainPrincipal(raw, root)
     && context.nativeSessionId === context.sessionId;
   nativeContext.observe(context, event, { agentId: payload.agentId, agentType: payload.agentType, isChild: payload.isChild });
+  if (!payload.isChild && context.nativeSessionId === context.sessionId) {
+    try { nativeContext.writeLauncherReceipt(context, env); } catch {}
+  }
   // Copilot emits prompt/stop events inside custom agents as well. They are not
   // new human instructions or completion of the main workflow.
   if (payload.isChild && ['userPromptSubmitted', 'userPromptTransformed', 'agentStop', 'sessionEnd', 'preCompact'].includes(event)) return {};
