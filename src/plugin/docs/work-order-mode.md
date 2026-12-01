@@ -123,10 +123,12 @@ stream or a successful background launch is not completion.
 
 The session needs the plugin's hooks, and Copilot CLI runs no plugin hook in a
 prompt-mode session whose folder is not trusted. Trust the checkout's folder in
-Copilot beforehand, or pass `--trust-project`, which adds `--trust-folder` for that
-one run. Trust also loads the repository's own hooks, MCP servers and skills, so
-pass it only for a repository you trust. `--trust-folder` and `--sync-session`
-after `--` are refused. The native dispatcher confirms the main session with a
+Copilot beforehand, or pass `--trust-project`, which sets
+`GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS=true` for that one run. That is Copilot's
+prompt-mode opt-in for repository hooks; `--trust-folder` cannot serve, because
+Copilot refuses it next to the fixed `--session-id`. The opt-in also runs the
+repository's own Copilot hooks, so pass it only for a repository you trust.
+`--trust-folder` and `--sync-session` after `--` are refused. The native dispatcher confirms the main session with a
 receipt in the launcher's private `ZENSU_LAUNCHER_RECEIPT_DIR`. A session that no
 receipt from the selected plugin confirms by its first turn is stopped there and
 reported as `harness_unavailable`, and stderr names the remedy. The launcher keeps the session selectors, such
@@ -170,3 +172,6 @@ raw output to a file there; nothing else keeps it.
 - Work-order mode is unverified on native Windows: the launcher's process-group handling is POSIX
   only, and the work-order suites skip on that host.
 - The launcher prints no `usage` line and enforces no cost cap. Both belong to the worker slice.
+- `--trust-project` depends on Copilot's `GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS` opt-in. A Copilot
+  release without it loads no hook for such a run, and the launcher stops the session at its first
+  turn as `harness_unavailable`.

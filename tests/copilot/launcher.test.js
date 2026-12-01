@@ -80,6 +80,7 @@ function fixture(t) {
       native:process.env.COPILOT_SESSION_ID, bound:process.env.ZENSU_BOUND_SESSION_ID, foreign:process.env.CLAUDE_CODE_SESSION_ID,
       root:process.env.COPILOT_PLUGIN_ROOT, project:process.env.COPILOT_PROJECT_DIR, data:process.env.COPILOT_PLUGIN_DATA,
       pluginRoot:process.env.PLUGIN_ROOT, pluginData:process.env.PLUGIN_DATA,
+      promptModeHooks:process.env.GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS,
       receipts, receiptsMode: receipts ? fs.statSync(receipts).mode & 0o777 : null}));
     fs.writeFileSync(process.env.FAKE_PID, String(process.pid));
     if (receipts && hooks !== 'off') {
@@ -116,6 +117,7 @@ function fixture(t) {
     FAKE_ENV: path.join(dir, 'env.json'), FAKE_PID: path.join(dir, 'pid'),
     FAKE_GRANDCHILD: path.join(dir, 'grandchild'), FAKE_CALLS: path.join(dir, 'calls.jsonl'),
     FAKE_RELEASE: path.join(dir, 'release.txt'), FAKE_TOOL: path.join(dir, 'tool-ran') };
+  delete env.GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS;
   const args = [path.join(plugin, 'harness/launcher.js'), ...required, '--project', path.join(dir, 'project'), '--copilot', fake];
   return { dir, plugin, env, args, run(mode = 'success', extra = [], overrides = {}) {
     return spawnSync(process.execPath, [...args, ...extra], { env: { ...env, FAKE_MODE: mode, ...overrides }, encoding: 'utf8', timeout: 15000 });
@@ -150,8 +152,21 @@ test('Copilot arguments use JSONL, a local plugin, native skill, and no implicit
   for (const flag of ['--allow-all', '--allow-all-tools', '--yolo', '--trust-folder', '--verbose', '--strict-mcp-config', '--no-remote']) assert.ok(!args.includes(flag));
   assert.ok(args.includes('--no-remote-export'));
   const trusted = launcher.copilotArguments(launcher.parseLauncherArgs([...required, '--trust-project']).options);
-  assert.equal(trusted.filter((arg) => arg === '--trust-folder').length, 1);
-  assert.ok(trusted.indexOf('--trust-folder') < trusted.indexOf('-p'));
+  assert.deepEqual(trusted, launcher.copilotArguments(launcher.parseLauncherArgs(required).options));
+});
+
+test('--trust-project opts only that run into Copilot prompt-mode hooks', (t) => {
+  const f = fixture(t);
+  const plain = f.run('success');
+  assert.equal(plain.status, 0, plain.stderr);
+  const plainArgv = JSON.parse(fs.readFileSync(f.env.FAKE_ARGV));
+  assert.equal(JSON.parse(fs.readFileSync(f.env.FAKE_ENV)).promptModeHooks, undefined);
+  const trusted = f.run('success', ['--trust-project']);
+  assert.equal(trusted.status, 0, trusted.stderr);
+  assert.equal(JSON.parse(fs.readFileSync(f.env.FAKE_ENV)).promptModeHooks, 'true');
+  const trustedArgv = JSON.parse(fs.readFileSync(f.env.FAKE_ARGV));
+  assert.deepEqual(trustedArgv, plainArgv);
+  assert.ok(!trustedArgv.includes('--trust-folder'));
 });
 
 test('translator ignores arbitrary text and child events; terminal result must explicitly succeed', () => {

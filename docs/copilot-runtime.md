@@ -197,8 +197,12 @@ runs no plugin hook in a prompt-mode session whose folder is not trusted, so the
 dispatcher confirms every main session with a receipt in the launcher's private
 `ZENSU_LAUNCHER_RECEIPT_DIR`. A session that no receipt from the selected plugin
 root confirms by its first turn is stopped and reported as `harness_unavailable`.
-`--trust-project` passes `--trust-folder` for that one run. Trust also loads the
-repository's own hooks, MCP servers and skills, so callers pass it only for a
+`--trust-project` sets `GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS=true` in Copilot's
+environment for that one run. Copilot CLI 1.0.116 refuses `--trust-folder` next to
+`--session-id`, and the claim needs its fixed session ID. The variable is the
+prompt-mode opt-in for repository hooks that the Copilot CLI 1.0.40 changelog
+introduced: it loads the plugin's hooks and the repository's own hooks, while
+workspace MCP servers stay behind their own opt-in. Callers pass it only for a
 repository they trust; `--trust-folder` and `--sync-session` stay owned by the
 launcher. A native capture in the checkout's
 `validation/copilot-launcher-hooks-2026-12-01/` records both host behaviors and

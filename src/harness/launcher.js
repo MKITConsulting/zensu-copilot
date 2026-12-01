@@ -24,7 +24,7 @@ const USAGE = 'usage: launcher.js --order <order-id> --session-id <client-sessio
   + '[--copilot <executable>] [--mcp-config <file>] [--plugin-dir <dir>] [--log <file>] [--trust-project] [-- <copilot arguments>]';
 const HOOKS_INACTIVE = 'zensu launcher: no Zensu hook confirmed this session, so the launcher stopped it at its first turn. '
   + 'Copilot CLI runs no plugin hook in a prompt-mode session whose folder is not trusted: trust the project folder in Copilot, '
-  + 'or pass --trust-project when you trust this repository, which also loads its own hooks, MCP servers and skills.';
+  + 'or pass --trust-project when you trust this repository, which also runs the repository\'s own Copilot hooks.';
 
 function boundedNumber(env, name, fallback, min, max) {
   const value = Number(env[name]);
@@ -65,7 +65,6 @@ function parseLauncherArgs(argv) {
 function copilotArguments(options, selection = { root: path.resolve(options['plugin-dir'] || PLUGIN_ROOT), external: true }) {
   const args = ['--session-id', options['session-id'], '--output-format', 'json', '--no-auto-update',
     '--no-ask-user', '--no-remote-export', '--disable-builtin-mcps'];
-  if (options['trust-project'] === true) args.push('--trust-folder');
   if (selection.external) args.push('--plugin-dir', selection.root);
   if (options['mcp-config']) args.push('--additional-mcp-config', `@${path.resolve(options['mcp-config'])}`);
   // Permissions are supplied explicitly by the caller; the launcher never grants broad permissions.
@@ -222,9 +221,10 @@ function childEnvironment(env, options, projectRoot, selection) {
     ZENSU_RUNTIME_HOST: 'copilot', ZENSU_BOUND_SESSION_ID: options['session-id'], COPILOT_HOME: home };
 }
 
-function copilotEnvironment(runtimeEnv, receipts) {
+function copilotEnvironment(runtimeEnv, receipts, options) {
   const child = { ...runtimeEnv, ZENSU_LAUNCHER_RECEIPT_DIR: receipts };
   for (const name of SESSION_SELECTORS) delete child[name];
+  if (options['trust-project'] === true) child.GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS = 'true';
   return child;
 }
 
@@ -326,7 +326,7 @@ async function launch(argv, env = process.env) {
   const signals = ['SIGTERM', 'SIGINT', 'SIGHUP'];
   for (const signal of signals) process.on(signal, cancel);
   const child = spawn(options.copilot || 'copilot', copilotArguments(options, selection), {
-    cwd: projectRoot, env: copilotEnvironment(childEnv, receipts), detached: true, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: projectRoot, env: copilotEnvironment(childEnv, receipts, options), detached: true, stdio: ['ignore', 'pipe', 'pipe'],
   });
   const closed = new Promise((resolve) => child.once('close', resolve));
   const exited = new Promise((resolve) => child.once('exit', (code, signal) => resolve({ code, signal })));
