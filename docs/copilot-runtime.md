@@ -191,8 +191,9 @@ The launcher no longer passes `--no-remote`: Copilot CLI 1.0.103 retired that
 flag, and 1.0.116 refuses to start with it, so every launch failed. It keeps the
 session selectors (`COPILOT_PLUGIN_ROOT`, `COPILOT_SESSION_ID`,
 `ZENSU_BOUND_SESSION_ID` and the other bound names) out of Copilot's environment;
-the native hook binds them per command. Inherited values would have reached the
-agent's shell and made a session without hooks look bound. Copilot CLI 1.0.116
+the native hook binds them per command. With only `--no-remote` dropped, the
+inherited values reached the agent's shell in an untrusted folder, so a session
+that ran no hook looked bound and reported success. Copilot CLI 1.0.116
 runs no plugin hook in a prompt-mode session whose folder is not trusted, so the
 dispatcher confirms every main session with a receipt in the launcher's private
 `ZENSU_LAUNCHER_RECEIPT_DIR`. A session that no receipt from the selected plugin
@@ -205,8 +206,8 @@ introduced: it loads the plugin's hooks and the repository's own hooks, while
 workspace MCP servers stay behind their own opt-in. Callers pass it only for a
 repository they trust; `--trust-folder` and `--sync-session` stay owned by the
 launcher. A native capture in the checkout's
-`validation/copilot-launcher-hooks-2026-12-01/` records both host behaviors and
-the fixed launcher on Copilot CLI 1.0.116.
+`validation/copilot-launcher-hooks-2026-12-01/` records these host behaviors and
+the launcher before and after the fix on Copilot CLI 1.0.116.
 
 The existing Zensu service still calls its product-document endpoints
 `doc claude-md`, `doc claude-md-context` and `generate_claude_md`. These are remote
