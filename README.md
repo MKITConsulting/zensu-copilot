@@ -119,6 +119,13 @@ checklist. Edits use available `apply_patch` or native create/edit tools.
 Interactive conversation can carry required questions when `ask_user` is
 absent; missing decisions in headless runs stay pending.
 
+A prompt-mode run (`copilot -p`) needs a folder Copilot trusts. Copilot CLI
+1.0.116 skips plugin hooks in an untrusted folder in prompt mode, and Zensu
+workflows stop without them instead of running ungated. Use
+`copilot --trust-folder -p …` for a repository you trust, or save the folder's
+trust at an interactive session's trust prompt. Trust also loads the
+repository's own hooks, MCP servers and skills.
+
 ## Zen mode and workflow progress
 
 Zen mode is enabled by default. `/zensu-zen-mode` enables it for the current

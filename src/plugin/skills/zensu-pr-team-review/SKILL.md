@@ -73,7 +73,11 @@ and the publish path degrades correctly.
 
 ```bash
 ROOT="${COPILOT_PLUGIN_ROOT}"
-[ -n "$ROOT" ] && [ -f "$ROOT/hooks/lib/zensu-vcs.sh" ] || {
+[ -n "$ROOT" ] || {
+  echo "FATAL: Zensu hooks did not run for this command, so no Zensu gate is active in this session. Copilot CLI skips plugin hooks in a prompt-mode (-p) session whose folder is not trusted, and running the same command again does not change that: trust the folder (copilot --trust-folder -p ... trusts it for one run), then run /zensu-pr-team-review again. If the folder is trusted, check that Copilot settings do not disable hooks." >&2
+  exit 1
+}
+[ -f "$ROOT/hooks/lib/zensu-vcs.sh" ] || {
   echo "FATAL: active plugin root is unavailable — start a fresh GitHub Copilot CLI session" >&2
   exit 1
 }

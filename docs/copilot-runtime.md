@@ -107,6 +107,25 @@ binds `COPILOT_PLUGIN_ROOT`, `COPILOT_PLUGIN_DATA`, `COPILOT_SESSION_ID`,
 the selector, executing root, private record, project and runtime digest.
 Foreign ambient identity is discarded, never translated or used as a fallback.
 
+The binding exists only where Copilot runs the plugin's hooks. Copilot CLI 1.0.116
+runs no plugin hook in a prompt-mode (`-p`) session whose folder is not trusted:
+the session gets neither the binding nor any Zensu gate, for every call and not
+only the first one. A trusted folder restores all of them from `sessionStart`.
+`copilot --trust-folder -p …` trusts the folder for that one session, and trust
+saved at an interactive session's folder-trust prompt covers later runs. Trust
+also loads the repository's own hooks, MCP servers and skills, so give it only to
+a repository you trust. The workflow skills stop at their first helper call when
+`COPILOT_PLUGIN_ROOT` is empty, relay the folder-trust remedy and never continue
+without the hooks; running the same command again does not help. A native capture
+with a scripted offline model, in the checkout's
+`validation/copilot-prompt-mode-hooks-2026-12-01/`, observed 1.0.116: in an
+untrusted folder no Zensu hook ran, from the installed plugin or through
+`--plugin-dir`, while a user hook from `$COPILOT_HOME/hooks/` did run; with the
+folder trusted, every Zensu hook ran and both Bash calls were bound. Real-model
+runs on 2026-11-26 showed the change: Copilot CLI 1.0.109 ran the plugin's hooks
+in an untrusted folder, and the next two runs, after Copilot had updated itself
+to 1.0.116, ran none.
+
 | Location | Content |
 | --- | --- |
 | `~/.zensu/config.json` | Shared Zensu defaults |

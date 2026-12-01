@@ -1,0 +1,405 @@
+{
+  "runs": [
+    {
+      "name": "untrusted-installed",
+      "copilotVersion": "1.0.116",
+      "pluginSource": "installed",
+      "savedFolderTrust": false,
+      "trustFolderFlag": false,
+      "userHook": false,
+      "extraEnv": {},
+      "pluginReceiptBefore": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "pluginReceiptAfter": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "elapsedSeconds": 7,
+      "chatRequests": 3,
+      "scriptedBashCalls": 2,
+      "bashResults": [
+        {
+          "id": "call_probe_1",
+          "success": true,
+          "output": "probe-1 COPILOT_PLUGIN_ROOT=[] ZENSU_BOUND_SESSION_ID=[]"
+        },
+        {
+          "id": "call_probe_2",
+          "success": true,
+          "output": "probe-2 COPILOT_PLUGIN_ROOT=[] ZENSU_BOUND_SESSION_ID=[]"
+        }
+      ],
+      "hostHookEvents": {},
+      "zensuDispatcherEvents": [],
+      "userHookLog": null,
+      "hostLog": [
+        "[WARNING] [rust:copilot_runtime::session::api_session_options_update] Failed to reload managed hooks after enabling managed settings {\"error\":\"no hook session for session id <session-id>\"}",
+        "[DEBUG] [rust:copilot_sdk::session] Client::create_session local setup complete {\"elapsed_ms\":\"61\",\"session_id\":\"<session-id>\",\"tools_count\":0,\"commands_count\":0,\"has_hooks\":false}",
+        "[DEBUG] Plugins loaded: [\"zensu@zensu\"]"
+      ],
+      "regularCopilotHomeUnchanged": true
+    },
+    {
+      "name": "untrusted-plugin-dir",
+      "copilotVersion": "1.0.116",
+      "pluginSource": "plugin-dir",
+      "savedFolderTrust": false,
+      "trustFolderFlag": false,
+      "userHook": false,
+      "extraEnv": {},
+      "pluginReceiptBefore": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "pluginReceiptAfter": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "elapsedSeconds": 3.1,
+      "chatRequests": 3,
+      "scriptedBashCalls": 2,
+      "bashResults": [
+        {
+          "id": "call_probe_1",
+          "success": true,
+          "output": "probe-1 COPILOT_PLUGIN_ROOT=[] ZENSU_BOUND_SESSION_ID=[]"
+        },
+        {
+          "id": "call_probe_2",
+          "success": true,
+          "output": "probe-2 COPILOT_PLUGIN_ROOT=[] ZENSU_BOUND_SESSION_ID=[]"
+        }
+      ],
+      "hostHookEvents": {},
+      "zensuDispatcherEvents": [],
+      "userHookLog": null,
+      "hostLog": [
+        "[WARNING] [rust:copilot_runtime::session::api_session_options_update] Failed to reload managed hooks after enabling managed settings {\"error\":\"no hook session for session id <session-id>\"}",
+        "[DEBUG] [rust:copilot_sdk::session] Client::create_session local setup complete {\"elapsed_ms\":\"25\",\"session_id\":\"<session-id>\",\"tools_count\":0,\"commands_count\":0,\"has_hooks\":false}",
+        "[DEBUG] Plugins loaded: [\"zensu\"]"
+      ],
+      "regularCopilotHomeUnchanged": true
+    },
+    {
+      "name": "untrusted-user-hook",
+      "copilotVersion": "1.0.116",
+      "pluginSource": "installed",
+      "savedFolderTrust": false,
+      "trustFolderFlag": false,
+      "userHook": true,
+      "extraEnv": {},
+      "pluginReceiptBefore": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "pluginReceiptAfter": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "elapsedSeconds": 3.1,
+      "chatRequests": 3,
+      "scriptedBashCalls": 2,
+      "bashResults": [
+        {
+          "id": "call_probe_1",
+          "success": true,
+          "output": "probe-1 COPILOT_PLUGIN_ROOT=[] ZENSU_BOUND_SESSION_ID=[]"
+        },
+        {
+          "id": "call_probe_2",
+          "success": true,
+          "output": "probe-2 COPILOT_PLUGIN_ROOT=[] ZENSU_BOUND_SESSION_ID=[]"
+        }
+      ],
+      "hostHookEvents": {
+        "hook.start:sessionStart": 1,
+        "hook.end:sessionStart": 1,
+        "hook.start:preToolUse": 2,
+        "hook.end:preToolUse": 2
+      },
+      "zensuDispatcherEvents": [],
+      "userHookLog": [
+        "sessionStart",
+        "preToolUse",
+        "preToolUse"
+      ],
+      "hostLog": [
+        "[WARNING] [rust:copilot_runtime::session::api_session_options_update] Failed to reload managed hooks after enabling managed settings {\"error\":\"no hook session for session id <session-id>\"}",
+        "[DEBUG] [rust:copilot_sdk::session] Client::create_session local setup complete {\"elapsed_ms\":\"24\",\"session_id\":\"<session-id>\",\"tools_count\":0,\"commands_count\":0,\"has_hooks\":false}",
+        "[DEBUG] Plugins loaded: [\"zensu@zensu\"]"
+      ],
+      "regularCopilotHomeUnchanged": true
+    },
+    {
+      "name": "saved-trust",
+      "copilotVersion": "1.0.116",
+      "pluginSource": "installed",
+      "savedFolderTrust": true,
+      "trustFolderFlag": false,
+      "userHook": false,
+      "extraEnv": {},
+      "pluginReceiptBefore": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "pluginReceiptAfter": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "elapsedSeconds": 15,
+      "chatRequests": 3,
+      "scriptedBashCalls": 2,
+      "bashResults": [
+        {
+          "id": "call_probe_1",
+          "success": true,
+          "output": "probe-1 COPILOT_PLUGIN_ROOT=[<run>/home/installed-plugins/zensu/zensu] ZENSU_BOUND_SESSION_ID=[<session-id>]"
+        },
+        {
+          "id": "call_probe_2",
+          "success": true,
+          "output": "probe-2 COPILOT_PLUGIN_ROOT=[<run>/home/installed-plugins/zensu/zensu] ZENSU_BOUND_SESSION_ID=[<session-id>]"
+        }
+      ],
+      "hostHookEvents": {
+        "hook.start:sessionStart": 1,
+        "hook.start:userPromptSubmitted": 1,
+        "hook.end:userPromptSubmitted": 1,
+        "hook.start:userPromptTransformed": 1,
+        "hook.end:sessionStart": 1,
+        "hook.end:userPromptTransformed": 1,
+        "hook.start:preToolUse": 2,
+        "hook.end:preToolUse": 2,
+        "hook.start:postToolUse": 2,
+        "hook.end:postToolUse": 2,
+        "hook.start:agentStop": 1,
+        "hook.end:agentStop": 1,
+        "hook.start:sessionEnd": 1,
+        "hook.end:sessionEnd": 1
+      },
+      "zensuDispatcherEvents": [
+        "sessionStart",
+        "userPromptSubmitted",
+        "userPromptTransformed",
+        "preToolUse",
+        "postToolUse",
+        "preToolUse",
+        "postToolUse",
+        "agentStop",
+        "sessionEnd"
+      ],
+      "userHookLog": null,
+      "hostLog": [
+        "[WARNING] [rust:copilot_runtime::session::api_session_options_update] Failed to reload managed hooks after enabling managed settings {\"error\":\"no hook session for session id <session-id>\"}",
+        "[DEBUG] [rust:copilot_sdk::session] Client::create_session local setup complete {\"elapsed_ms\":\"28\",\"session_id\":\"<session-id>\",\"tools_count\":0,\"commands_count\":0,\"has_hooks\":false}",
+        "[WARNING] Loading repo hooks in prompt mode (folder is trusted or opt-in set)",
+        "[DEBUG] Plugins loaded: [\"zensu@zensu\"]"
+      ],
+      "regularCopilotHomeUnchanged": true
+    },
+    {
+      "name": "trust-folder-flag",
+      "copilotVersion": "1.0.116",
+      "pluginSource": "installed",
+      "savedFolderTrust": false,
+      "trustFolderFlag": true,
+      "userHook": false,
+      "extraEnv": {},
+      "pluginReceiptBefore": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "pluginReceiptAfter": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "elapsedSeconds": 15.1,
+      "chatRequests": 3,
+      "scriptedBashCalls": 2,
+      "bashResults": [
+        {
+          "id": "call_probe_1",
+          "success": true,
+          "output": "probe-1 COPILOT_PLUGIN_ROOT=[<run>/home/installed-plugins/zensu/zensu] ZENSU_BOUND_SESSION_ID=[<session-id>]"
+        },
+        {
+          "id": "call_probe_2",
+          "success": true,
+          "output": "probe-2 COPILOT_PLUGIN_ROOT=[<run>/home/installed-plugins/zensu/zensu] ZENSU_BOUND_SESSION_ID=[<session-id>]"
+        }
+      ],
+      "hostHookEvents": {
+        "hook.start:sessionStart": 1,
+        "hook.start:userPromptSubmitted": 1,
+        "hook.end:userPromptSubmitted": 1,
+        "hook.start:userPromptTransformed": 1,
+        "hook.end:sessionStart": 1,
+        "hook.end:userPromptTransformed": 1,
+        "hook.start:preToolUse": 2,
+        "hook.end:preToolUse": 2,
+        "hook.start:postToolUse": 2,
+        "hook.end:postToolUse": 2,
+        "hook.start:agentStop": 1,
+        "hook.end:agentStop": 1,
+        "hook.start:sessionEnd": 1,
+        "hook.end:sessionEnd": 1
+      },
+      "zensuDispatcherEvents": [
+        "sessionStart",
+        "userPromptSubmitted",
+        "userPromptTransformed",
+        "preToolUse",
+        "postToolUse",
+        "preToolUse",
+        "postToolUse",
+        "agentStop",
+        "sessionEnd"
+      ],
+      "userHookLog": null,
+      "hostLog": [
+        "[WARNING] [rust:copilot_runtime::session::api_session_options_update] Failed to reload managed hooks after enabling managed settings {\"error\":\"no hook session for session id <session-id>\"}",
+        "[DEBUG] [rust:copilot_sdk::session] Client::create_session local setup complete {\"elapsed_ms\":\"27\",\"session_id\":\"<session-id>\",\"tools_count\":0,\"commands_count\":0,\"has_hooks\":false}",
+        "[WARNING] Loading repo hooks in prompt mode (folder is trusted or opt-in set)",
+        "[DEBUG] Plugins loaded: [\"zensu@zensu\"]"
+      ],
+      "regularCopilotHomeUnchanged": true
+    },
+    {
+      "name": "untrusted-opt-in",
+      "copilotVersion": "1.0.116",
+      "pluginSource": "installed",
+      "savedFolderTrust": false,
+      "trustFolderFlag": false,
+      "userHook": false,
+      "extraEnv": {
+        "GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS": "true"
+      },
+      "pluginReceiptBefore": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "pluginReceiptAfter": {
+        "version": "0.8.6",
+        "buildJsonSha256": "68356eea516ed70fe905565501e29fe1dfd9d480a0e4e36d770c53d6d029ebe5",
+        "files": 286,
+        "missing": 0,
+        "extra": 0,
+        "different": 0
+      },
+      "exitCode": 0,
+      "signal": null,
+      "timedOut": false,
+      "elapsedSeconds": 14.8,
+      "chatRequests": 3,
+      "scriptedBashCalls": 2,
+      "bashResults": [
+        {
+          "id": "call_probe_1",
+          "success": true,
+          "output": "probe-1 COPILOT_PLUGIN_ROOT=[<run>/home/installed-plugins/zensu/zensu] ZENSU_BOUND_SESSION_ID=[<session-id>]"
+        },
+        {
+          "id": "call_probe_2",
+          "success": true,
+          "output": "probe-2 COPILOT_PLUGIN_ROOT=[<run>/home/installed-plugins/zensu/zensu] ZENSU_BOUND_SESSION_ID=[<session-id>]"
+        }
+      ],
+      "hostHookEvents": {
+        "hook.start:sessionStart": 1,
+        "hook.start:userPromptSubmitted": 1,
+        "hook.end:userPromptSubmitted": 1,
+        "hook.start:userPromptTransformed": 1,
+        "hook.end:sessionStart": 1,
+        "hook.end:userPromptTransformed": 1,
+        "hook.start:preToolUse": 2,
+        "hook.end:preToolUse": 2,
+        "hook.start:postToolUse": 2,
+        "hook.end:postToolUse": 2,
+        "hook.start:agentStop": 1,
+        "hook.end:agentStop": 1,
+        "hook.start:sessionEnd": 1,
+        "hook.end:sessionEnd": 1
+      },
+      "zensuDispatcherEvents": [
+        "sessionStart",
+        "userPromptSubmitted",
+        "userPromptTransformed",
+        "preToolUse",
+        "postToolUse",
+        "preToolUse",
+        "postToolUse",
+        "agentStop",
+        "sessionEnd"
+      ],
+      "userHookLog": null,
+      "hostLog": [
+        "[WARNING] [rust:copilot_runtime::session::api_session_options_update] Failed to reload managed hooks after enabling managed settings {\"error\":\"no hook session for session id <session-id>\"}",
+        "[DEBUG] [rust:copilot_sdk::session] Client::create_session local setup complete {\"elapsed_ms\":\"28\",\"session_id\":\"<session-id>\",\"tools_count\":0,\"commands_count\":0,\"has_hooks\":false}",
+        "[WARNING] Loading repo hooks in prompt mode (folder is trusted or opt-in set)",
+        "[DEBUG] Plugins loaded: [\"zensu@zensu\"]"
+      ],
+      "regularCopilotHomeUnchanged": true
+    }
+  ]
+}
