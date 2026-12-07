@@ -148,9 +148,22 @@ COPILOT_PLUGIN_DATA="${COPILOT_PLUGIN_DATA}" COPILOT_PROJECT_DIR="${COPILOT_PROJ
 COPILOT_PLUGIN_DATA="${COPILOT_PLUGIN_DATA}" bash "${COPILOT_PLUGIN_ROOT}/hooks/lib/zensu-doctor.sh"
 ```
 
-If the bash call itself fails to run — the plugin root is gone, so there is no
-script to start and no guard inside it can speak — print this fragment verbatim
-instead, and do not retry with a modified command:
+If the bash call itself fails to run, there is no script to start and no guard
+inside it can speak. Do not retry with a modified command. When the error names
+`/hooks/lib/zensu-doctor.sh` with nothing before `/hooks`, `${COPILOT_PLUGIN_ROOT}`
+rendered empty: Copilot ran the command without Zensu's hooks. Print this
+fragment verbatim instead:
+
+```
+Zensu doctor — read-only setup diagnostics
+
+Plugin integrity
+  ❌  Hooks: Zensu hooks did not run for this command — Copilot CLI skips plugin hooks in a prompt-mode (-p) session whose folder is not trusted; trust the folder (copilot --trust-folder -p ... trusts it for one run), or check that Copilot settings do not disable hooks
+
+Summary: 1 ❌  0 ⚠️  — resolve the ❌ items first.
+```
+
+Otherwise the plugin root is gone; print this fragment verbatim instead:
 
 ```
 Zensu doctor — read-only setup diagnostics
